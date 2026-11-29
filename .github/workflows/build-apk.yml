@@ -1,38 +1,42 @@
-name: Build APK
+name: Compilar APK Android
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar repositório
+      - name: Baixar o repositório
         uses: actions/checkout@v4
 
-      - name: Instalar Java
+      - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Descompactar projeto
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Descompactar o projeto
         run: |
           ZIP=$(ls *.zip | head -n 1)
-          echo "Zip encontrado: $ZIP"
-          unzip -q "$ZIP" -d projeto
-          GRADLEW=$(find projeto -name gradlew -type f | head -n 1)
-          echo "gradlew em: $GRADLEW"
-          chmod +x "$GRADLEW"
-          echo "GRADLE_DIR=$(dirname "$GRADLEW")" >> $GITHUB_ENV
+          echo "Zip: $ZIP"
+          unzip -q "$ZIP" -d .
+          ls -la AutoVideo-Afiliado-2.0
 
-      - name: Compilar APK debug
-        run: |
-          cd "$GRADLE_DIR"
-          ./gradlew assembleDebug
+      - name: Compilar APK de teste
+        working-directory: AutoVideo-Afiliado-2.0
+        run: gradle --no-daemon assembleDebug
 
-      - name: Enviar APK
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: projeto/**/app/build/outputs/apk/debug/*.apk
+          name: AutoVideo-Afiliado-2.0-debug
+          path: AutoVideo-Afiliado-2.0/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
