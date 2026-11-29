@@ -10,28 +10,29 @@ jobs:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Descompactar projeto
-        run: |
-          unzip -q "AutoVideo-Afiliado-2.0 (1).zip" -d projeto
-          # Se o zip tiver uma pasta interna, ajuste o caminho abaixo
-          cd projeto
-          ls -la
-
       - name: Instalar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Dar permissão ao gradlew
-        run: chmod +x projeto/gradlew
+      - name: Descompactar projeto
+        run: |
+          ZIP=$(ls *.zip | head -n 1)
+          echo "Zip encontrado: $ZIP"
+          unzip -q "$ZIP" -d projeto
+          GRADLEW=$(find projeto -name gradlew -type f | head -n 1)
+          echo "gradlew em: $GRADLEW"
+          chmod +x "$GRADLEW"
+          echo "GRADLE_DIR=$(dirname "$GRADLEW")" >> $GITHUB_ENV
 
       - name: Compilar APK debug
-        run: ./gradlew assembleDebug
-        working-directory: projeto
+        run: |
+          cd "$GRADLE_DIR"
+          ./gradlew assembleDebug
 
       - name: Enviar APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: projeto/app/build/outputs/apk/debug/*.apk
+          path: projeto/**/app/build/outputs/apk/debug/*.apk
