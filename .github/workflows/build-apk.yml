@@ -23,20 +23,20 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Descompactar o projeto
+      - name: Extrair o zip e localizar o projeto
         run: |
-          ZIP=$(ls *.zip | head -n 1)
-          echo "Zip: $ZIP"
-          unzip -q "$ZIP" -d .
-          ls -la AutoVideo-Afiliado-2.0
+          ZIP=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP" ]; then unzip -q "$ZIP" -d extraido; fi
+          PROJ=$(find . -name settings.gradle -not -path "./.git/*" | head -n 1 | xargs dirname)
+          echo "Projeto encontrado em: $PROJ"
+          echo "PROJ=$PROJ" >> $GITHUB_ENV
 
       - name: Compilar APK de teste
-        working-directory: AutoVideo-Afiliado-2.0
-        run: gradle --no-daemon assembleDebug
+        run: cd "$PROJ" && gradle --no-daemon assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: AutoVideo-Afiliado-2.0-debug
-          path: AutoVideo-Afiliado-2.0/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
