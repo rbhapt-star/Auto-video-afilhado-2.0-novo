@@ -1,6 +1,0 @@
-services:
-  - type: web
-    name: autovideo-77-backend
-    runtime: docker
-    plan: free
-    healthCheckPath: /health
