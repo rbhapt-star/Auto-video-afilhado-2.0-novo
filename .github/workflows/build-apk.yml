@@ -1,55 +1,38 @@
-name: Compilar APK Android
+name: Build APK AutoVídeo Afiliado
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar o repositório
+      - name: 1. Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: 2. Configurar Java JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '17'
 
-      - name: Configurar Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Extrair o zip e localizar o projeto
+      - name: 3. Garantir arquivos web na pasta assets
         run: |
-          ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          if [ -n "$ZIP" ]; then
-            mkdir -p extraido
-            unzip -qo "$ZIP" -d extraido
-          fi
-          SETTINGS=$(find . -name "settings.gradle*" -not -path "./.git/*" | head -n 1)
-          if [ -n "$SETTINGS" ]; then
-            PROJ=$(dirname "$SETTINGS")
-          else
-            PROJ="."
-          fi
-          PROJ=$(printf "%s" "$PROJ" | tr -d '\r\n')
-          echo "Projeto encontrado em: $PROJ"
-          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
+          mkdir -p app/src/main/assets
+          cp -f index.html style.css app.js app/src/main/assets/ 2>/dev/null || true
 
-      - name: Compilar APK de teste
-        run: |
-          cd "$PROJ"
-          gradle --no-daemon assembleDebug
+      - name: 4. Dar permissão ao Gradle
+        run: chmod +x gradlew
 
-      - name: Disponibilizar APK
+      - name: 5. Compilar APK Debug
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: 6. Disponibilizar APK para Download
         uses: actions/upload-artifact@v4
         with:
-          name: AutoVideo-Afiliado-2.0-debug
-          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: AutoVideo-Afiliado-APK
+          path: app/build/outputs/apk/debug/*.apk
           
